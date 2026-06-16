@@ -1,0 +1,19 @@
+{
+  "device_id":            "device-rsu-001",
+  "project_id":           "proj-demo",
+  "device_type":          "rsu",
+  "vendor":               "厂商名称",
+  "model":                "型号",
+  "firmware_ver":         "1.0.0",
+  "mqtt_broker":          "tcp://192.168.1.100:1883",
+  "edge_id":              "edge-mec-001",
+
+  "heartbeat_interval_s": 10,
+  "metric_interval_s":    30,
+  "cache_max_hours":      1,
+
+  "cpu_warn_pct":         85.0,
+  "mem_warn_pct":         85.0,
+  "disk_warn_pct":        80.0,
+  "temp_warn_c":          70.0
+}

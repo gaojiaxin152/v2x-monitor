@@ -1,0 +1,85 @@
+# K8s Deployment — 云端 Collector
+# 用法: kubectl apply -f k8s/collector.yaml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: v2x-collector
+  namespace: v2x-monitor
+  labels:
+    app: v2x-collector
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: v2x-collector
+  template:
+    metadata:
+      labels:
+        app: v2x-collector
+    spec:
+      containers:
+        - name: collector
+          image: your-registry/v2x-collector:latest
+          ports:
+            - containerPort: 8090
+          env:
+            - name: KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: v2x-config
+                  key: kafka_brokers
+            - name: LISTEN_ADDR
+              value: ":8090"
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8090
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8090
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: v2x-collector-svc
+  namespace: v2x-monitor
+spec:
+  selector:
+    app: v2x-collector
+  ports:
+    - port: 8090
+      targetPort: 8090
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: v2x-collector-hpa
+  namespace: v2x-monitor
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: v2x-collector
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60

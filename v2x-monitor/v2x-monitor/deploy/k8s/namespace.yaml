@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: v2x-monitor
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: v2x-config
+  namespace: v2x-monitor
+data:
+  kafka_brokers: "kafka-svc:9092"
+  collector_endpoint: "http://v2x-collector-svc:8090"
+  mqtt_broker: "tcp://emqx-svc:1883"

@@ -1,0 +1,36 @@
+# Go
+*/vendor/
+*/go.sum
+
+# C++
+agent/build/
+*.o
+*.a
+*.so
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+edge/edge-alert/.venv/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Docker volumes (local)
+deploy/docker/data/

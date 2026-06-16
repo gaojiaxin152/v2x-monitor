@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package v2xmonitor.v1;
+
+option go_package = "github.com/your-org/v2x-monitor/proto/gen/go;v2xmonitorv1";
+
+// ──────────────────────────────────────────
+// 设备指标上报
+// ──────────────────────────────────────────
+
+enum MetricType {
+  METRIC_TYPE_UNSPECIFIED = 0;
+  METRIC_TYPE_HEARTBEAT   = 1;  // 心跳
+  METRIC_TYPE_RESOURCE    = 2;  // 计算资源
+  METRIC_TYPE_NETWORK     = 3;  // 网络质量
+  METRIC_TYPE_BUSINESS    = 4;  // 业务探针
+}
+
+message MetricReport {
+  string device_id     = 1;  // 设备唯一 ID
+  string project_id    = 2;  // 所属项目 ID
+  int64  ts_ms         = 3;  // 采集时刻（Unix ms）
+  MetricType type      = 4;
+  map<string, double> kv = 5;  // 指标键值对
+  string agent_version = 6;
+  string edge_id       = 7;  // 所属边缘节点
+}
+
+message MetricBatch {
+  repeated MetricReport reports = 1;
+}
+
+// ──────────────────────────────────────────
+// 告警
+// ──────────────────────────────────────────
+
+enum AlertLevel {
+  ALERT_LEVEL_UNSPECIFIED = 0;
+  ALERT_LEVEL_P0 = 1;  // 紧急
+  ALERT_LEVEL_P1 = 2;  // 严重
+  ALERT_LEVEL_P2 = 3;  // 警告
+  ALERT_LEVEL_P3 = 4;  // 提示
+}
+
+enum AlertStatus {
+  ALERT_STATUS_UNSPECIFIED = 0;
+  ALERT_STATUS_FIRING  = 1;
+  ALERT_STATUS_ACK     = 2;
+  ALERT_STATUS_CLOSED  = 3;
+}
+
+message Alert {
+  string      alert_id    = 1;
+  string      target_id   = 2;  // 关联 Device/Link/Service ID
+  string      target_type = 3;  // device | link | service
+  AlertLevel  level       = 4;
+  AlertStatus status      = 5;
+  int64       start_ts_ms = 6;
+  int64       end_ts_ms   = 7;
+  string      rule_id     = 8;
+  string      title       = 9;
+  string      description = 10;
+  string      root_cause  = 11;  // 根因标签
+  string      assignee    = 12;
+  string      ticket_id   = 13;
+  string      project_id  = 14;
+}
+
+// ──────────────────────────────────────────
+// 设备注册
+// ──────────────────────────────────────────
+
+enum DeviceType {
+  DEVICE_TYPE_UNSPECIFIED = 0;
+  DEVICE_TYPE_CAMERA      = 1;  // 摄像头
+  DEVICE_TYPE_RADAR_MM    = 2;  // 毫米波雷达
+  DEVICE_TYPE_RADAR_LIDAR = 3;  // 激光雷达
+  DEVICE_TYPE_RSU         = 4;  // 路侧单元
+  DEVICE_TYPE_MEC         = 5;  // 边缘计算节点
+  DEVICE_TYPE_SWITCH      = 6;  // 交换机/AC
+  DEVICE_TYPE_OBU         = 7;  // 车载单元
+}
+
+message DeviceRegisterRequest {
+  string     device_id     = 1;
+  string     project_id    = 2;
+  DeviceType device_type   = 3;
+  string     vendor        = 4;  // 厂商
+  string     model         = 5;  // 型号
+  string     firmware_ver  = 6;
+  string     ip_addr       = 7;
+  string     mac_addr      = 8;
+  string     location_name = 9;  // 路口/路段名称
+  double     latitude      = 10;
+  double     longitude     = 11;
+  string     agent_version = 12;
+}
+
+message DeviceRegisterResponse {
+  bool   success   = 1;
+  string message   = 2;
+  string device_id = 3;
+  // 下发给设备的初始配置
+  DeviceConfig config = 4;
+}
+
+message DeviceConfig {
+  int32  heartbeat_interval_s  = 1;  // 心跳周期（秒）
+  int32  metric_interval_s     = 2;  // 指标采集周期
+  string mqtt_broker           = 3;
+  string collector_endpoint    = 4;
+  bool   enable_local_cache    = 5;
+  int32  cache_max_hours       = 6;
+}
+
+// ──────────────────────────────────────────
+// 心跳
+// ──────────────────────────────────────────
+
+message HeartbeatRequest {
+  string device_id    = 1;
+  string project_id   = 2;
+  int64  ts_ms        = 3;
+  string agent_status = 4;  // running | degraded | error
+}
+
+message HeartbeatResponse {
+  bool   config_changed = 1;  // 是否有配置更新
+  DeviceConfig config   = 2;
+}

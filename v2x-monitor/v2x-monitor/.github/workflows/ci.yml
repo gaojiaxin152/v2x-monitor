@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+
+  # ── Collector (Go) ─────────────────────────────────
+  collector:
+    name: Build & Test Collector
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud/collector
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+      - run: go mod download
+      - run: go build ./...
+      - run: go test ./... -v -timeout 60s
+
+  # ── EdgeHub (Go) ──────────────────────────────────
+  edgehub:
+    name: Build EdgeHub
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge/edgehub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+      - run: go mod download
+      - run: go build ./...
+
+  # ── Edge Alert (Python) ───────────────────────────
+  edge-alert:
+    name: Lint Edge Alert
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge/edge-alert
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install flake8
+      - run: flake8 alert_engine.py --max-line-length=120
+
+  # ── Agent (C++) ───────────────────────────────────
+  agent:
+    name: Build Agent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libssl-dev
+      - name: Configure
+        working-directory: agent
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        working-directory: agent
+        run: cmake --build build --parallel
+
+  # ── Frontend ──────────────────────────────────────
+  frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  # ── Docker Images ─────────────────────────────────
+  docker:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: [collector, edgehub, frontend]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Collector Image
+        uses: docker/build-push-action@v5
+        with:
+          context: cloud/collector
+          push: false
+          tags: v2x-collector:${{ github.sha }}
